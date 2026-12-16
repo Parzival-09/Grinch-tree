@@ -71,6 +71,8 @@
   }
   button.chop:active{transform:translateY(4px);box-shadow:0 2px 0 var(--grinch-dark), 0 6px 12px rgba(0,0,0,.3)}
   button.chop:disabled{filter:grayscale(.5) brightness(.8);cursor:default}
+  .already{display:none;margin:10px 0 0;font-size:14px;font-weight:700;color:#ffe14d;line-height:1.35}
+  .already.show{display:block}
   .row{display:flex;gap:10px;margin-top:12px}
   .row button{
     flex:1;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;
@@ -298,6 +300,7 @@
   <div class="barlabel" id="barlabel">15 cuts to timber</div>
 
   <button class="chop" id="chop">🪓 Donate a cut</button>
+  <p class="already" id="already">You already donated your cut on this tree.</p>
 
   <div class="payoff" id="payoff">
     <h2>TIMBER! 🪵</h2>
@@ -367,6 +370,16 @@
   // including a friend's hosted copy whose DEFAULT_NAME is not Chase.
   if (NAME.toLowerCase() !== 'chase') KEY = 'tree-cuts-' + slug(NAME);
   var POSS = possessive(NAME);
+  // One cut per tree in this browser, keyed by the tree name. Chase's tree is one
+  // tree; every other name, including ?name=, is its own tree.
+  function treeNameKey(){ return NAME.toLowerCase() === 'chase' ? 'chase' : slug(NAME); }
+  function oneCutKey(){ return 'grinchOneCut:' + treeNameKey(); }
+  function alreadyCut(){
+    try { return localStorage.getItem(oneCutKey()) === '1'; } catch(e){ return false; }
+  }
+  function rememberCut(){
+    try { localStorage.setItem(oneCutKey(), '1'); } catch(e){}
+  }
 
   function applyName(){
     document.title = POSS + ' tree · Donate a cut 🪓';
@@ -485,6 +498,15 @@
       var lean = count >= 5 ? Math.min(6, (count-4) * 0.6) : 0;
       tg.style.transform = lean ? 'rotate(' + lean + 'deg)' : '';
     }
+    if (alreadyCut()){
+      $('already').classList.add('show');
+      if (count < GOAL){
+        $('chop').disabled = true;
+        $('chop').textContent = 'You already donated your cut';
+      }
+    } else {
+      $('already').classList.remove('show');
+    }
     renderFeed();
   }
 
@@ -548,8 +570,9 @@
   }
 
   $('chop').addEventListener('click', function(){
-    if (busy || count >= GOAL) return;
+    if (busy || count >= GOAL || alreadyCut()) return;
     busy = true;
+    rememberCut();
     fx();
     if (shared){
       api('hit').then(function(v){ render(v, true); }).catch(function(){
