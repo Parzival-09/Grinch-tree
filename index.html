@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chase's tree · Donate a cut 🪓</title>
-<meta name="description" content="Forget leaving a gift. Donate a cut and help chop down Chase's Christmas tree. 15 cuts and it's timber!">
+<title>Grinch's tree · Donate a cut 🪓</title>
+<meta name="description" content="Forget leaving a gift. Donate a cut and help chop down the Grinch's Christmas tree. 15 cuts and it's timber!">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://parzival-09.github.io/Grinch-tree/">
-<meta property="og:title" content="Chase's tree 🪓🎄">
+<meta property="og:title" content="Grinch's tree 🪓🎄">
 <meta property="og:description" content="Everyone else is leaving gifts under their tree. Here, you donate CUTS to chop it down. 15 cuts = timber. The Grinch would be proud.">
-<meta property="og:image" content="https://parzival-09.github.io/Grinch-tree/og.png">
+<meta property="og:image" content="https://parzival-09.github.io/Grinch-tree/og-grinch.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -435,6 +435,11 @@
   }
   var API = 'https://abacus.jasoncameron.dev/';
   var count = 0, shared = false, busy = false, soundOn = false, fallenShown = false;
+  // Shared-count safety (fix for the page showing 0 when the counter could not be read):
+  //   sharedKnown   - a real shared count (OK + numeric value, or a first-load 404 = 0) was read at least once
+  //   lastGood      - the last real shared count read by this page (-1 = none yet)
+  //   loadingShared - true until the first real shared count is read; render/renderFeed then avoid a misleading 0
+  var sharedKnown = false, lastGood = -1, loadingShared = false, loadInFlight = false;
   var $ = function(id){ return document.getElementById(id); };
 
   // snow
@@ -496,10 +501,11 @@
   function render(n, animate){
     count = Math.max(0, n|0);
     var shown = Math.min(count, GOAL);
-    $('count').textContent = count;
+    var unknown = loadingShared && !LOCAL && !sharedKnown && count <= 0;
+    $('count').textContent = unknown ? '…' : count;
     $('barfill').style.width = (shown / GOAL * 100) + '%';
     var left = Math.max(0, GOAL - count);
-    $('barlabel').textContent = left > 0 ? (left + (left===1?' cut':' cuts') + ' until timber') : ('Felled after ' + count + ' donated cuts');
+    $('barlabel').textContent = unknown ? 'Loading the shared cut count…' : left > 0 ? (left + (left===1?' cut':' cuts') + ' until timber') : ('Felled after ' + count + ' donated cuts');
     for (var i=0;i<notchEls.length;i++) notchEls[i].style.opacity = (i < Math.min(count, GOAL-1)) ? 1 : 0;
 
     var tg = $('treegroup');
@@ -580,7 +586,7 @@
     return fetch(url, opts).then(function(r){ if (t) clearTimeout(t); return r; }, function(e){ if (t) clearTimeout(t); throw e; });
   }
   function loadNames(){
-    if (LOCAL || !shared){
+    if (LOCAL){
       nameList = readLocalNames(); namesLoaded = true; namesFailed = false; renderFeed();
       return Promise.resolve();
     }
@@ -608,7 +614,7 @@
   }
   function saveName(name, cut){
     var entry = {name: name, cut: cut, t: Date.now()};
-    if (LOCAL || !shared){ addLocalName(entry); renderFeed(); return Promise.resolve(true); }
+    if (LOCAL){ addLocalName(entry); renderFeed(); return Promise.resolve(true); }
     var id = 'c' + cut + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     var url = NAMES_API + NAMES_NS + '/' + namesPrefix() + '/' + id;
     function post(){
@@ -648,7 +654,9 @@
       if (e.cut > count) return; // ignore stray entries beyond the count
       (byCut[e.cut] = byCut[e.cut] || []).push(e);
     });
-    if (count <= 0){
+    if (loadingShared && !LOCAL && !sharedKnown && count <= 0){
+      add('Loading the shared list of cuts…', 'empty');
+    } else if (count <= 0){
       add('No cuts yet. Be the first to sign your mischief. 😏', 'empty');
     } else {
       for (var n = 1; n <= count; n++){
@@ -663,7 +671,7 @@
         }
       }
     }
-    if (LOCAL || !shared) notes.push('Names are saved on this device only in this mode.');
+    if (LOCAL) notes.push('Names are saved on this device only in this mode.');
     status.textContent = notes.join(' ');
   }
 
@@ -696,29 +704,95 @@
     var t = ctl ? setTimeout(function(){ ctl.abort(); }, 8000) : null;
     return fetch(API + path + '/' + NS + '/' + KEY, {cache:'no-store', signal: ctl ? ctl.signal : undefined}).then(function(r){
       if (t) clearTimeout(t);
-      if (!r.ok && r.status !== 404) throw new Error('bad');
-      return r.json();
-    }).then(function(j){ return (j && typeof j.value === 'number') ? j.value : 0; }, function(e){ if (t) clearTimeout(t); throw e; });
+      if (r.status === 404) return {missing: true};
+      if (!r.ok) throw new Error('bad');
+      return r.json().then(function(j){
+        if (j && typeof j.value === 'number' && isFinite(j.value) && j.value >= 0) return {value: Math.floor(j.value)};
+        throw new Error('nonnumeric');
+      });
+    }, function(e){ if (t) clearTimeout(t); throw e; });
+  }
+
+  // Backup while the counter can't be read and no real count was read yet:
+  // use the highest cut number in the shared names list (never below what is shown).
+  function backupFromNames(){
+    if (LOCAL || sharedKnown || !namesLoaded || namesFailed) return;
+    var m = 0;
+    nameList.forEach(function(e){ if (e.cut > m) m = e.cut; });
+    if (m > count) render(m, false);
+  }
+  function setSync(text){ $('sync').textContent = text; }
+  var SYNC_LIVE = '🟢 Live shared count. Every friend\'s cuts add up on this tree.';
+  var SYNC_RETRY = '⏳ Still loading the shared cut count. Retrying automatically…';
+  var SYNC_STALE = '🟡 Couldn\'t refresh the shared count just now. Showing the last count and retrying…';
+
+  function acceptCount(v, animate){
+    sharedKnown = true; shared = true; lastGood = v;
+    loadingShared = false;
+    setSync(SYNC_LIVE);
+    if (/still loading\. Wait a moment/.test($('cutterwarn').textContent)) $('cutterwarn').textContent = '';
+    if (!busy) render(v, animate && v !== count);
   }
 
   function loadShared(animate){
-    return api('get').then(function(v){
-      shared = true;
-      $('sync').textContent = '🟢 Live shared count. Every friend\'s cuts add up on this tree.';
-      if (!busy && v !== count) render(v, animate);
-      else if (!busy) render(v, false);
-      if (!busy) loadNames();
-    }).catch(function(){
-      if (shared) return;
+    if (LOCAL){
+      // ?local=1 test mode: unchanged, counts and names live on this device only
       loadNames();
       var local = parseInt(localStorage.getItem('grinchCuts:' + KEY)||'0',10)||0;
-      $('sync').textContent = '⚠️ Couldn\'t reach the shared counter, so cuts are saved on this phone only.';
+      setSync('⚠️ Couldn\'t reach the shared counter, so cuts are saved on this phone only.');
       render(local, false);
+      return Promise.resolve();
+    }
+    if (loadInFlight) return Promise.resolve();
+    loadInFlight = true;
+    return api('get').then(function(res){
+      loadInFlight = false;
+      if (res.missing){
+        // 404 "Key not found": treat as a real 0 only if this page never showed or read a count above 0.
+        if (lastGood > 0 || count > 0){
+          if (sharedKnown) setSync(SYNC_STALE);
+          else {
+            setSync(SYNC_RETRY);
+            loadNames().then(function(){ backupFromNames(); renderFeed(); });
+          }
+          if (!busy && sharedKnown) loadNames();
+          return;
+        }
+        acceptCount(0, animate);
+        if (!busy) loadNames();
+        return;
+      }
+      // OK + numeric value: a real count.
+      acceptCount(res.value, animate);
+      if (!busy) loadNames();
+    }).catch(function(){
+      loadInFlight = false;
+      if (sharedKnown){
+        // keep the last good count on screen; just note the refresh problem
+        setSync(SYNC_STALE);
+        if (!busy) loadNames();
+        return;
+      }
+      // First shared load failed: do NOT fall back to this phone's count and do NOT go phone-only.
+      loadingShared = true;
+      setSync(SYNC_RETRY);
+      render(count, false);
+      loadNames().then(function(){
+        backupFromNames();
+        if (!sharedKnown && count > 0) setSync('⏳ Couldn\'t read the shared counter yet. Showing the cuts from the names list and retrying…');
+        renderFeed();
+      });
     });
   }
 
   $('chop').addEventListener('click', function(){
     if (busy || count >= GOAL || alreadyCut()) return;
+    if (!LOCAL && !sharedKnown){
+      // Never let a tap count only on this phone and use up the one cut before the shared count loaded.
+      $('cutterwarn').textContent = 'Hold your axe! The shared cut count is still loading. Wait a moment and try again. ⏳';
+      loadShared(false);
+      return;
+    }
     var cutter = cleanCutterName($('cuttername').value);
     if (!cutter){
       $('cutterwarn').textContent = 'Hold your axe! Type your name first so the Grinch knows who to blame. 😏';
@@ -734,7 +808,10 @@
     rememberCutterName(cutter);
     fx();
     if (shared){
-      api('hit').then(function(v){
+      api('hit').then(function(res){
+        if (res.missing || typeof res.value !== 'number') throw new Error('bad');
+        var v = res.value;
+        lastGood = Math.max(lastGood, v);
         render(v, true);
         return saveName(cutter, v);
       }).catch(function(){
@@ -802,11 +879,16 @@
   });
 
   applyName();
+  if (!LOCAL) loadingShared = true;
   render(0,false);
   renderFeed();
   loadShared(false);
-  setInterval(function(){ if (shared && !busy && document.visibilityState === 'visible') loadShared(true); }, 6000);
-  document.addEventListener('visibilitychange', function(){ if (shared && document.visibilityState === 'visible') loadShared(true); });
+  // Once the shared count is known, refresh every 6s as before.
+  setInterval(function(){ if (sharedKnown && !busy && document.visibilityState === 'visible') loadShared(true); }, 6000);
+  // Until the first real shared count is read, keep retrying every 4s (even after a failed load).
+  setInterval(function(){ if (!LOCAL && !sharedKnown && !busy && document.visibilityState === 'visible') loadShared(false); }, 4000);
+  document.addEventListener('visibilitychange', function(){ if (!LOCAL && !busy && document.visibilityState === 'visible') loadShared(true); });
+  window.addEventListener('online', function(){ if (!LOCAL && !busy) loadShared(true); });
 })();
 </script>
 </body>
