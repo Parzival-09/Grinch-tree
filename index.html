@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chase's tree · Donate a cut 🪓</title>
+<meta name="description" content="Forget leaving a gift. Donate a cut and help chop down Chase's Christmas tree. 15 cuts and it's timber!">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://parzival-09.github.io/Grinch-tree/">
+<meta property="og:title" content="Chase's tree 🪓🎄">
+<meta property="og:description" content="Everyone else is leaving gifts under their tree. Here, you donate CUTS to chop it down. 15 cuts = timber. The Grinch would be proud.">
+<meta property="og:image" content="https://parzival-09.github.io/Grinch-tree/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪓</text></svg>">
+<style>
+  :root{
+    --bg1:#0b2a20; --bg2:#123f2e; --card:#fffaf0; --ink:#1d2b24;
+    --grinch:#7cc142; --grinch-dark:#4e8a22; --red:#d62839; --gold:#f4c542;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:#fff; min-height:100vh;
+    background: radial-gradient(120% 80% at 50% 0%, var(--bg2) 0%, var(--bg1) 70%, #071a13 100%);
+    overflow-x:hidden;
+  }
+  .snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .flake{position:absolute;top:-20px;color:#fff;opacity:.75;animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(110vh) translateX(20px) rotate(360deg)}}
+  main{position:relative;z-index:1;max-width:440px;margin:0 auto;padding:18px 16px 28px;text-align:center}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#bfe3a8;margin:0 0 4px}
+  h1{margin:0;font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+  h1 .grinchy{color:var(--grinch)}
+  .sub{margin:8px 0 12px;font-size:15px;color:#e6f3dc;line-height:1.4}
+  .sub s{opacity:.6}
+  .scene{
+    position:relative;background:linear-gradient(#0e3a2b,#0a2c20);
+    border:1px solid rgba(255,255,255,.08);border-radius:22px;
+    box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 0 40px rgba(124,193,66,.08);
+    overflow:hidden;
+  }
+  svg.tree{display:block;width:100%;height:auto}
+  .bubble{
+    position:absolute;left:12px;top:12px;max-width:62%;
+    background:var(--card);color:var(--ink);font-size:13.5px;font-weight:600;line-height:1.3;
+    padding:9px 12px;border-radius:14px 14px 14px 3px;text-align:left;
+    box-shadow:0 4px 12px rgba(0,0,0,.25);
+    transition:transform .2s;
+  }
+  .bubble.pop{animation:pop .35s ease}
+  @keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+  .counter{
+    margin:14px 0 8px;display:flex;align-items:center;justify-content:center;gap:10px;
+    font-size:16px;
+  }
+  .counter b{font-size:30px;color:var(--gold);font-variant-numeric:tabular-nums}
+  .bar{height:14px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:0 4px 6px;border:1px solid rgba(255,255,255,.1)}
+  .bar > div{height:100%;width:0;background:linear-gradient(90deg,var(--grinch),#b6e36a);border-radius:99px;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+  .barlabel{font-size:12px;color:#bfe3a8;margin-bottom:12px}
+  button.chop{
+    width:100%;border:0;border-radius:18px;padding:18px 16px;
+    font-size:21px;font-weight:800;color:#17330c;cursor:pointer;
+    background:linear-gradient(#a8e063,var(--grinch));
+    box-shadow:0 6px 0 var(--grinch-dark), 0 12px 24px rgba(0,0,0,.3);
+    transition:transform .06s, box-shadow .06s;
+    touch-action:manipulation;
+  }
+  button.chop:active{transform:translateY(4px);box-shadow:0 2px 0 var(--grinch-dark), 0 6px 12px rgba(0,0,0,.3)}
+  button.chop:disabled{filter:grayscale(.5) brightness(.8);cursor:default}
+  .row{display:flex;gap:10px;margin-top:12px}
+  .row button{
+    flex:1;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;
+    border-radius:14px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;
+  }
+  .sync{font-size:12px;color:#9fc98a;margin-top:10px;min-height:16px}
+  .feed{list-style:none;padding:0;margin:14px 0 0;text-align:left}
+  .feed li{
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);
+    border-radius:12px;padding:9px 12px;margin-bottom:7px;font-size:13.5px;color:#eaf6e2;
+  }
+  .feed li span{opacity:.65;font-size:12px;float:right}
+  footer{margin-top:18px;font-size:12px;color:#86b272;line-height:1.5}
+  .payoff{
+    display:none;margin-top:14px;background:var(--card);color:var(--ink);
+    border-radius:18px;padding:16px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);
+  }
+  .payoff.show{display:block;animation:pop .5s ease}
+  .payoff h2{margin:0 0 6px;font-size:24px;color:var(--grinch-dark)}
+  .payoff p{margin:6px 0;font-size:14.5px;line-height:1.45}
+  .payoff .fine{font-size:12px;color:#5a6b60}
+
+  /* SVG bits */
+  .treegroup{transform-box:view-box;transform-origin:160px 392px;transition:transform .35s ease}
+  .treegroup.wobble{animation:wobble .45s ease}
+  @keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-2.5deg)}60%{transform:rotate(2deg)}}
+  .treegroup.fallen{transform:rotate(90deg) scale(.56);transition:transform 1.5s cubic-bezier(.55,-0.2,.7,1.1)}
+  .chip{opacity:0}
+  .notch{opacity:0;transition:opacity .3s}
+  .axe{transform-box:fill-box;transform-origin:85% 90%;opacity:0}
+  .axe.swing{animation:swing .38s ease-out}
+  @keyframes swing{0%{opacity:1;transform:rotate(-70deg) translate(30px,-20px)}55%{opacity:1;transform:rotate(12deg)}100%{opacity:0;transform:rotate(20deg)}}
+  .pow{opacity:0;transform-box:fill-box;transform-origin:center}
+  .pow.show{animation:pow .5s ease-out}
+  @keyframes pow{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1)}}
+  .star{transform-box:fill-box;transform-origin:center;animation:tw 1.6s ease-in-out infinite alternate}
+  @keyframes tw{from{opacity:.75}to{opacity:1;filter:drop-shadow(0 0 6px #ffe98a)}}
+  .eyes{transition:transform .3s}
+  .fallen .eyes{transform:translateY(2px)}
+  .grin{opacity:0;transition:opacity .4s}
+  .grinchhand{opacity:0}
+  .show-grinch .grinchhand{animation:sneak 2.2s ease-out forwards}
+  @keyframes sneak{0%{opacity:0;transform:translateX(-90px)}40%{opacity:1}80%{opacity:1;transform:translateX(10px)}100%{opacity:1;transform:translateX(0)}}
+  .light{animation:blink 1.2s ease-in-out infinite alternate}
+  .light:nth-child(2n){animation-delay:.4s}.light:nth-child(3n){animation-delay:.8s}
+  @keyframes blink{from{opacity:.45}to{opacity:1}}
+  .shake{animation:shake .25s}
+  .makeyours{
+    margin-top:18px;text-align:left;background:rgba(255,255,255,.07);
+    border:1px dashed rgba(182,227,106,.55);border-radius:18px;padding:14px;
+  }
+  .makeyours h3{margin:0 0 4px;font-size:17px;color:#d8f5b8}
+  .makeyours p{margin:0 0 10px;font-size:13.5px;color:#dcefd0;line-height:1.4}
+  .namerow{display:flex;gap:8px}
+  .namerow input{
+    flex:1;min-width:0;border-radius:12px;border:1px solid rgba(255,255,255,.25);
+    background:#fffaf0;color:#1d2b24;font-size:16px;padding:12px;
+  }
+  .namerow button{
+    border:0;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:800;
+    color:#17330c;background:linear-gradient(#a8e063,#7cc142);cursor:pointer;white-space:nowrap;
+  }
+  .linkout{display:none;margin-top:10px}
+  .linkout.show{display:block}
+  .linkout input{
+    width:100%;border-radius:10px;border:1px solid rgba(255,255,255,.2);
+    background:rgba(0,0,0,.25);color:#fff;font-size:13px;padding:10px;
+  }
+  .linkrow{display:flex;gap:8px;margin-top:8px}
+  .linkrow button, .linkrow a{
+    flex:1;text-align:center;text-decoration:none;border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.08);color:#fff;border-radius:12px;padding:10px;font-size:14px;font-weight:600;cursor:pointer;
+  }
+  .namewarn{font-size:12.5px;color:#ffd27a;margin-top:6px;min-height:0}
+  @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main>
+  <p class="eyebrow">Made on December 16, 2026 · Definitely not Whoville</p>
+  <h1><span id="h1name">Chase's</span> <span class="grinchy">tree</span></h1>
+  <p class="sub"><s>Leave a gift under the tree</s><br>Instead, <b>donate a cut</b> to chop the Christmas tree down. 🎄🪓</p>
+
+  <div class="scene" id="scene">
+    <svg class="tree" viewBox="0 0 360 440" role="img" aria-label="A Christmas tree with gifts under it, waiting to be chopped down">
+      <defs>
+        <linearGradient id="foliage" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3fae5a"/><stop offset="1" stop-color="#1f7a3c"/>
+        </linearGradient>
+        <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#6b3f1d"/><stop offset=".5" stop-color="#8a5528"/><stop offset="1" stop-color="#5a3417"/>
+        </linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>
+      </defs>
+
+      <!-- moon -->
+      <circle cx="305" cy="52" r="34" fill="url(#glow)"/>
+      <circle cx="305" cy="52" r="20" fill="#fdf6d8"/>
+
+      <!-- snow ground -->
+      <ellipse cx="180" cy="404" rx="190" ry="26" fill="#eef6fb"/>
+      <ellipse cx="180" cy="400" rx="170" ry="16" fill="#ffffff"/>
+
+      <!-- stump (revealed when fallen) -->
+      <g id="stump" opacity="0">
+        <rect x="147" y="372" width="28" height="24" rx="3" fill="url(#trunk)"/>
+        <ellipse cx="161" cy="372" rx="14" ry="4.5" fill="#d9b07a"/>
+        <ellipse cx="161" cy="372" rx="6" ry="2.2" fill="none" stroke="#b98a52" stroke-width="1"/>
+      </g>
+
+      <!-- gifts (stay put for the joke) -->
+      <g id="gifts">
+        <g transform="translate(92 356)">
+          <rect x="0" y="8" width="46" height="34" rx="3" fill="#d62839"/>
+          <rect x="19" y="8" width="8" height="34" fill="#f4c542"/>
+          <rect x="-2" y="4" width="50" height="9" rx="2" fill="#b81f2e"/>
+          <path d="M23 4 C14 -8 8 0 23 4 C32 -8 38 0 23 4Z" fill="#f4c542"/>
+        </g>
+        <g transform="translate(206 366)">
+          <rect x="0" y="6" width="40" height="26" rx="3" fill="#3b7dd8"/>
+          <rect x="16" y="6" width="7" height="26" fill="#fff"/>
+          <rect x="-2" y="2" width="44" height="8" rx="2" fill="#2f66b5"/>
+          <path d="M19.5 2 C12 -8 6 -1 19.5 2 C27 -8 33 -1 19.5 2Z" fill="#fff"/>
+        </g>
+        <g transform="translate(178 374)">
+          <rect x="0" y="5" width="30" height="20" rx="3" fill="#f4c542"/>
+          <rect x="12" y="5" width="6" height="20" fill="#d62839"/>
+        </g>
+        <g transform="translate(252 372)">
+          <rect x="0" y="4" width="28" height="20" rx="3" fill="#9b59b6"/>
+          <rect x="11" y="4" width="5" height="20" fill="#f7d774"/>
+        </g>
+      </g>
+
+      <!-- Grinch hand sneaking in to grab a gift (after fall) -->
+      <g class="grinchhand" id="grinchhand">
+        <path d="M0 380 C24 376 40 378 56 384" stroke="#6fb83a" stroke-width="12" stroke-linecap="round" fill="none"/>
+        <path d="M58 384 C68 376 75 376 78 382 M58 385 C68 385 74 388 76 394 M57 387 C64 392 66 397 64 400" stroke="#6fb83a" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <rect x="0" y="366" width="26" height="26" rx="3" fill="#c8282f"/>
+        <rect x="0" y="375" width="26" height="5" fill="#fff"/>
+      </g>
+
+      <!-- tree -->
+      <g class="treegroup" id="treegroup">
+        <!-- trunk -->
+        <rect x="147" y="326" width="28" height="70" rx="3" fill="url(#trunk)"/>
+        <path d="M155 336 v54 M167 340 v48" stroke="#5a3417" stroke-width="1.2" opacity=".5"/>
+        <!-- notches: progressively bigger wedges from right and left -->
+        <g id="notches"></g>
+
+        <g transform="translate(161 336) scale(1.28) translate(-161 -240)">
+        <!-- foliage layers -->
+        <polygon points="161,150 232,236 90,236" fill="url(#foliage)"/>
+        <polygon points="161,110 218,180 104,180" fill="url(#foliage)"/>
+        <polygon points="161,72 204,128 118,128" fill="url(#foliage)"/>
+        <polygon points="161,40 190,84 132,84" fill="url(#foliage)"/>
+        <!-- snow on branches -->
+        <path d="M118 128 q10 8 22 2 q10 8 22 2 q10 8 22 2 q8 6 20 -2" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>
+        <path d="M104 180 q12 9 26 2 q12 9 26 2 q12 9 26 2 q12 8 36 -2" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>
+        <path d="M90 236 q14 10 30 2 q14 10 30 2 q14 10 30 2 q14 10 30 2 q14 8 32 -2" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>
+        <!-- garland -->
+        <path d="M126 104 Q161 128 196 104" stroke="#f4c542" stroke-width="2.5" fill="none" stroke-dasharray="1 6" stroke-linecap="round"/>
+        <path d="M112 156 Q161 190 210 156" stroke="#f4c542" stroke-width="2.5" fill="none" stroke-dasharray="1 6" stroke-linecap="round"/>
+        <path d="M98 212 Q161 250 224 212" stroke="#f4c542" stroke-width="2.5" fill="none" stroke-dasharray="1 6" stroke-linecap="round"/>
+        <!-- ornaments -->
+        <g>
+          <circle class="light" cx="150" cy="112" r="4.5" fill="#ff4d5a"/>
+          <circle class="light" cx="176" cy="118" r="4.5" fill="#5ab0ff"/>
+          <circle class="light" cx="136" cy="168" r="5" fill="#ffd84d"/>
+          <circle class="light" cx="166" cy="176" r="5" fill="#ff4d5a"/>
+          <circle class="light" cx="190" cy="166" r="5" fill="#b98cff"/>
+          <circle class="light" cx="120" cy="222" r="5.5" fill="#5ab0ff"/>
+          <circle class="light" cx="150" cy="232" r="5.5" fill="#ffd84d"/>
+          <circle class="light" cx="184" cy="232" r="5.5" fill="#ff4d5a"/>
+          <circle class="light" cx="210" cy="222" r="5.5" fill="#7cf08a"/>
+        </g>
+        <!-- star -->
+        <polygon class="star" points="161,18 165.5,30 178,30 168,37.5 172,50 161,42.5 150,50 154,37.5 144,30 156.5,30" fill="#ffd84d" stroke="#e0a800" stroke-width="1"/>
+
+        <!-- tree face -->
+        <g class="eyes">
+          <g id="eyesOpen">
+            <ellipse cx="150" cy="150" rx="5" ry="6" fill="#fff"/><circle cx="151" cy="151" r="2.6" fill="#1b1b1b"/>
+            <ellipse cx="172" cy="150" rx="5" ry="6" fill="#fff"/><circle cx="173" cy="151" r="2.6" fill="#1b1b1b"/>
+          </g>
+          <g id="eyesWorried" opacity="0">
+            <ellipse cx="150" cy="150" rx="5" ry="6" fill="#fff"/><circle cx="152" cy="152" r="2.6" fill="#1b1b1b"/>
+            <ellipse cx="172" cy="150" rx="5" ry="6" fill="#fff"/><circle cx="171" cy="152" r="2.6" fill="#1b1b1b"/>
+            <path d="M144 141 l11 3 M178 141 l-11 3" stroke="#123" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <g id="eyesX" opacity="0">
+            <path d="M145 145 l10 10 M155 145 l-10 10 M167 145 l10 10 M177 145 l-10 10" stroke="#1b1b1b" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </g>
+        <path id="mouthHappy" d="M153 162 q8 7 16 0" stroke="#1b2b1b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path id="mouthScared" d="M154 166 q7 -7 14 0" stroke="#1b2b1b" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0"/>
+        <ellipse id="mouthO" cx="161" cy="165" rx="5" ry="6" fill="#1b2b1b" opacity="0"/>
+        </g>
+      </g>
+
+      <!-- axe -->
+      <g class="axe" id="axe" transform="translate(180 326)">
+        <rect x="0" y="0" width="6" height="52" rx="3" fill="#a86b34" transform="rotate(-35 3 26)"/>
+        <path d="M-6 -6 L20 -14 Q30 4 18 18 L-2 8 Z" fill="#c9ced6" stroke="#7d8590" stroke-width="1.5" transform="rotate(-35 8 2)"/>
+      </g>
+      <!-- pow -->
+      <g class="pow" id="pow" transform="translate(186 346)">
+        <polygon points="0,-16 5,-6 16,-9 10,0 18,6 7,7 6,17 -1,9 -9,16 -8,6 -19,4 -10,-2 -16,-11 -5,-8" fill="#ffe14d" stroke="#e08a00" stroke-width="1.5"/>
+        <text x="0" y="4" text-anchor="middle" font-size="9" font-weight="800" fill="#7a2d00">CHOP</text>
+      </g>
+
+      <!-- mischievous grin floating after fall -->
+      <g class="grin" id="grin" transform="translate(8 250)">
+        <path d="M40 60 q30 26 64 4" stroke="#b6e36a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M48 62 l2 8 M62 68 l1 8 M78 68 l0 8 M92 62 l-1 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="52" cy="40" r="4" fill="#ffd84d"/><circle cx="90" cy="40" r="4" fill="#ffd84d"/>
+      </g>
+    </svg>
+    <div class="bubble" id="bubble">Nice tree. Shame if someone… donated a cut. 😏</div>
+  </div>
+
+  <div class="counter"><span>Cuts donated:</span> <b id="count">0</b> <span>/ 15</span></div>
+  <div class="bar"><div id="barfill"></div></div>
+  <div class="barlabel" id="barlabel">15 cuts to timber</div>
+
+  <button class="chop" id="chop">🪓 Donate a cut</button>
+
+  <div class="payoff" id="payoff">
+    <h2>TIMBER! 🪵</h2>
+    <p>Down goes <span class="possname">Chase's</span> Christmas tree, chopped by the generosity of friends who clearly have a little Grinch in them.</p>
+    <p>The gifts are still sitting there, untouched. Suspicious. A green hand in a red sleeve was seen sneaking toward them…</p>
+    <p class="fine">No trees were harmed. The gifts will still open on December 25, assuming anyone can find them under the lumber.</p>
+  </div>
+
+  <div class="row">
+    <button id="share">📲 Share this tree</button>
+    <button id="sound">🔊 Sound: off</button>
+  </div>
+  <div class="sync" id="sync">Loading the shared cut count…</div>
+
+  <ul class="feed" id="feed"></ul>
+
+  <div class="makeyours" id="makeyours">
+    <h3>🎄 Want your own tree?</h3>
+    <p>Put in your name to get a link for your own tree. It has its own cut count, so your friends chopping it down won't touch anyone else's tree.</p>
+    <div class="namerow">
+      <input id="nameinput" type="text" maxlength="24" placeholder="Your name" autocomplete="off" enterkeyhint="go" aria-label="Your name">
+      <button id="makelink" type="button">Get my link</button>
+    </div>
+    <div class="namewarn" id="namewarn"></div>
+    <div class="linkout" id="linkout">
+      <input id="linkfield" type="text" readonly aria-label="Your tree link">
+      <div class="linkrow">
+        <button id="copylink" type="button">📋 Copy link</button>
+        <a id="openlink" href="#">👀 Open my tree</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Inspired by those gift-under-the-tree pages, but with a Grinch-sized change of heart.<br>
+    Every cut counts for everyone. Go ahead, be a little bit Grinchy.
+  </footer>
+</main>
+
+<script>
+(function(){
+  var GOAL = 15;
+  // Friends hosting their own copy: change the name between the quotes to your own name.
+  var DEFAULT_NAME = 'Chase';
+  var NS = 'vox-grinch-tree', KEY = 'chase-jordan-tree-cuts-2026-k7q2';
+
+  function cleanName(raw){
+    var s = String(raw || '');
+    try { s = s.normalize('NFC'); } catch(e){}
+    s = s.replace(/[^\p{L}\p{M}\p{N} .'\-]/gu, '');
+    s = s.replace(/\s+/g, ' ').trim();
+    s = Array.from(s).slice(0, 24).join('').trim();
+    return s;
+  }
+  function possessive(n){ return /s$/i.test(n) ? n + "'" : n + "'s"; }
+  function slug(n){
+    var s = n.toLowerCase();
+    try { s = s.normalize('NFD').replace(/\p{M}/gu, ''); } catch(e){}
+    s = s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!s){ var hsh = 5381; for (var i=0;i<n.length;i++) hsh = ((hsh*33) ^ n.charCodeAt(i)) >>> 0; s = 'n' + hsh.toString(36); }
+    return s.slice(0, 40);
+  }
+  var params = new URLSearchParams(location.search);
+  var NAME = cleanName(params.get('name')) || cleanName(DEFAULT_NAME) || 'Chase';
+  var IS_DEFAULT = NAME.toLowerCase() === (cleanName(DEFAULT_NAME) || 'Chase').toLowerCase();
+  // Chase's tree keeps the original counter. Every other name gets its own counter,
+  // including a friend's hosted copy whose DEFAULT_NAME is not Chase.
+  if (NAME.toLowerCase() !== 'chase') KEY = 'tree-cuts-' + slug(NAME);
+  var POSS = possessive(NAME);
+
+  function applyName(){
+    document.title = POSS + ' tree · Donate a cut 🪓';
+    $('h1name').textContent = POSS;
+    var ps = document.querySelectorAll('.possname');
+    for (var i=0;i<ps.length;i++) ps[i].textContent = POSS;
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute('content', 'Forget leaving a gift. Donate a cut and help chop down ' + POSS + ' Christmas tree. 15 cuts and it\'s timber!');
+  }
+  var API = 'https://abacus.jasoncameron.dev/';
+  var count = 0, shared = false, busy = false, soundOn = false, fallenShown = false;
+  var $ = function(id){ return document.getElementById(id); };
+
+  // snow
+  (function(){
+    var s = $('snow');
+    for (var i=0;i<28;i++){
+      var f = document.createElement('div');
+      f.className='flake'; f.textContent = Math.random()<.5 ? '❄' : '•';
+      f.style.left = (Math.random()*100)+'vw';
+      f.style.fontSize = (8+Math.random()*12)+'px';
+      f.style.animationDuration = (7+Math.random()*9)+'s';
+      f.style.animationDelay = (-Math.random()*12)+'s';
+      s.appendChild(f);
+    }
+  })();
+
+  // notches: 14 visible cuts, the 15th fells it
+  var notches = $('notches');
+  var notchEls = [];
+  for (var i=0;i<GOAL-1;i++){
+    var right = i % 2 === 0;
+    var y = 338 + (i % 7) * 7 + (right ? 0 : 3.5);
+    var depth = 4 + (i / (GOAL-2)) * 8; // gets deeper
+    var p = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+    if (right) p.setAttribute('points', '175,'+(y-3.6)+' '+(175-depth)+','+y+' 175,'+(y+3.6));
+    else p.setAttribute('points', '147,'+(y-3.4)+' '+(147+depth*0.8)+','+y+' 147,'+(y+3));
+    p.setAttribute('fill', '#e3bd86');
+    p.setAttribute('stroke', '#5a3417');
+    p.setAttribute('stroke-width', '0.6');
+    p.setAttribute('class','notch');
+    notches.appendChild(p); notchEls.push(p);
+  }
+
+  var lines = [
+    [0,  "Nice tree. Shame if someone… donated a cut. 😏"],
+    [1,  "Ooh, a little nick. The Grinch felt that. In a good way."],
+    [3,  "Is that an axe? In THIS economy of Christmas cheer?"],
+    [5,  "Halfway-ish. Somewhere a small green dog is wagging its tail."],
+    [7,  "The tree is starting to sweat sap."],
+    [9,  "Okay, this is officially a Grinch operation now."],
+    [11, "Timber is loading… please hold your cocoa."],
+    [13, "One good gust of wind and it's over. Or two more cuts."],
+    [14, "ONE. MORE. CUT. 😬"],
+    [15, "TIMBER! The tree is down. The gifts remain. Curious… 🟢"]
+  ];
+  function lineFor(n){ var t = lines[0][1]; for (var i=0;i<lines.length;i++){ if (n >= lines[i][0]) t = lines[i][1]; } return t; }
+
+  var feedLines = [
+    "A suspiciously green hand donated a cut.",
+    "Someone chopped with the enthusiasm of a Grinch on Christmas Eve.",
+    "A cut was donated. Somewhere, sleigh bells stopped jingling.",
+    "Another chip flew off the trunk.",
+    "A friend donated a cut and giggled mischievously.",
+    "Chop! The tree filed a complaint with Whoville.",
+    "A cut was donated in the spirit of anti-holiday cheer.",
+    "Someone brought their own axe. Dedication."
+  ];
+
+  function render(n, animate){
+    count = Math.max(0, n|0);
+    var shown = Math.min(count, GOAL);
+    $('count').textContent = count;
+    $('barfill').style.width = (shown / GOAL * 100) + '%';
+    var left = Math.max(0, GOAL - count);
+    $('barlabel').textContent = left > 0 ? (left + (left===1?' cut':' cuts') + ' until timber') : ('Felled after ' + count + ' donated cuts');
+    for (var i=0;i<notchEls.length;i++) notchEls[i].style.opacity = (i < Math.min(count, GOAL-1)) ? 1 : 0;
+
+    var tg = $('treegroup');
+    var b = $('bubble');
+    b.textContent = lineFor(count);
+    if (animate){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+
+    var open=$('eyesOpen'), wor=$('eyesWorried'), x=$('eyesX');
+    var mh=$('mouthHappy'), ms=$('mouthScared'), mo=$('mouthO');
+    [open,wor,x,mh,ms,mo].forEach(function(e){ e.setAttribute('opacity', 0); });
+
+    if (count >= GOAL){
+      x.setAttribute('opacity',1); mo.setAttribute('opacity',1);
+      tg.style.transform = '';
+      if (!tg.classList.contains('fallen')){
+        tg.classList.add('fallen');
+        setTimeout(function(){
+          $('stump').setAttribute('opacity', 1);
+          $('scene').classList.add('show-grinch');
+          $('grin').style.opacity = 1;
+        }, animate ? 1200 : 0);
+      }
+      $('payoff').classList.add('show');
+      $('chop').disabled = true;
+      $('chop').textContent = '🪵 Tree successfully felled';
+      fallenShown = true;
+    } else {
+      tg.classList.remove('fallen');
+      tg.style.transform = '';
+      $('stump').setAttribute('opacity', 0);
+      $('scene').classList.remove('show-grinch');
+      $('grin').style.opacity = 0;
+      $('payoff').classList.remove('show');
+      $('chop').disabled = false;
+      $('chop').textContent = '🪓 Donate a cut';
+      if (count >= 9){ wor.setAttribute('opacity',1); mo.setAttribute('opacity',1); }
+      else if (count >= 4){ wor.setAttribute('opacity',1); ms.setAttribute('opacity',1); }
+      else { open.setAttribute('opacity',1); mh.setAttribute('opacity',1); }
+      // lean a little as it weakens
+      var lean = count >= 5 ? Math.min(6, (count-4) * 0.6) : 0;
+      tg.style.transform = lean ? 'rotate(' + lean + 'deg)' : '';
+    }
+    renderFeed();
+  }
+
+  function renderFeed(){
+    var ul = $('feed'); ul.innerHTML = '';
+    var n = Math.min(count, 5);
+    for (var k=0;k<n;k++){
+      var num = count - k;
+      var li = document.createElement('li');
+      li.textContent = '🪓 Cut #' + num + ' · ' + feedLines[(num*3) % feedLines.length];
+      ul.appendChild(li);
+    }
+  }
+
+  function fx(){
+    var axe = $('axe'), pow = $('pow'), tg = $('treegroup'), scene = $('scene');
+    axe.classList.remove('swing'); pow.classList.remove('show');
+    void axe.getBoundingClientRect();
+    axe.classList.add('swing'); pow.classList.add('show');
+    if (count + 1 < GOAL){ tg.classList.remove('wobble'); void tg.getBoundingClientRect(); tg.classList.add('wobble'); }
+    scene.classList.remove('shake'); void scene.offsetWidth; scene.classList.add('shake');
+    if (navigator.vibrate) try{ navigator.vibrate(count+1 >= GOAL ? [40,40,120] : 35); }catch(e){}
+    if (soundOn) thunk();
+  }
+
+  var actx;
+  function thunk(){
+    try{
+      actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type='triangle'; o.frequency.setValueAtTime(180, actx.currentTime); o.frequency.exponentialRampToValueAtTime(60, actx.currentTime+.18);
+      g.gain.setValueAtTime(.35, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime+.22);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+.24);
+    }catch(e){}
+  }
+
+  var LOCAL = /[?&]local=1/.test(location.search);
+  function api(path){
+    if (LOCAL) return Promise.reject(new Error('local'));
+    var ctl = window.AbortController ? new AbortController() : null;
+    var t = ctl ? setTimeout(function(){ ctl.abort(); }, 8000) : null;
+    return fetch(API + path + '/' + NS + '/' + KEY, {cache:'no-store', signal: ctl ? ctl.signal : undefined}).then(function(r){
+      if (t) clearTimeout(t);
+      if (!r.ok && r.status !== 404) throw new Error('bad');
+      return r.json();
+    }).then(function(j){ return (j && typeof j.value === 'number') ? j.value : 0; }, function(e){ if (t) clearTimeout(t); throw e; });
+  }
+
+  function loadShared(animate){
+    return api('get').then(function(v){
+      shared = true;
+      $('sync').textContent = '🟢 Live shared count. Every friend\'s cuts add up on this tree.';
+      if (!busy && v !== count) render(v, animate);
+      else if (!busy) render(v, false);
+    }).catch(function(){
+      if (shared) return;
+      var local = parseInt(localStorage.getItem('grinchCuts:' + KEY)||'0',10)||0;
+      $('sync').textContent = '⚠️ Couldn\'t reach the shared counter, so cuts are saved on this phone only.';
+      render(local, false);
+    });
+  }
+
+  $('chop').addEventListener('click', function(){
+    if (busy || count >= GOAL) return;
+    busy = true;
+    fx();
+    if (shared){
+      api('hit').then(function(v){ render(v, true); }).catch(function(){
+        var v = count + 1; render(v, true);
+        $('sync').textContent = '⚠️ Lost connection to the shared counter. This cut may not be saved for everyone.';
+      }).then(function(){ busy = false; });
+    } else {
+      var v = count + 1;
+      try{ localStorage.setItem('grinchCuts:' + KEY, String(v)); }catch(e){}
+      render(v, true); busy = false;
+    }
+  });
+
+  $('sound').addEventListener('click', function(){
+    soundOn = !soundOn;
+    this.textContent = soundOn ? '🔊 Sound: on' : '🔊 Sound: off';
+    if (soundOn) thunk();
+  });
+
+  $('share').addEventListener('click', function(){
+    var url = location.href.split('#')[0];
+    var text = "Forget gifts. Donate a cut to chop down " + POSS + " Christmas tree 🪓🎄";
+    if (navigator.share){ navigator.share({title: POSS + " tree", text:text, url:url}).catch(function(){}); }
+    else if (navigator.clipboard){ navigator.clipboard.writeText(url).then(function(){ $('sync').textContent = 'Link copied!'; }); }
+  });
+
+  function linkFor(name){
+    var u = new URL(location.href);
+    u.hash = '';
+    u.searchParams.delete('local');
+    if (name.toLowerCase() === (cleanName(DEFAULT_NAME) || 'Chase').toLowerCase()) u.searchParams.delete('name');
+    else u.searchParams.set('name', name);
+    return u.toString();
+  }
+  function makeLink(){
+    var raw = $('nameinput').value;
+    var n = cleanName(raw);
+    var warn = $('namewarn');
+    if (!n){ warn.textContent = 'Type a name using letters or numbers.'; $('linkout').classList.remove('show'); return; }
+    warn.textContent = (n !== raw.trim()) ? 'Using "' + n + '" (some characters were removed).' : '';
+    var link = linkFor(n);
+    $('linkfield').value = link;
+    $('openlink').href = link;
+    $('linkout').classList.add('show');
+  }
+  $('makelink').addEventListener('click', makeLink);
+  $('nameinput').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); makeLink(); } });
+  $('linkfield').addEventListener('focus', function(){ this.select(); });
+  $('copylink').addEventListener('click', function(){
+    var f = $('linkfield'), btn = this;
+    function done(){ btn.textContent = '✅ Copied!'; setTimeout(function(){ btn.textContent = '📋 Copy link'; }, 1800); }
+    if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(f.value).then(done, function(){ f.select(); try{ document.execCommand('copy'); done(); }catch(e){} }); }
+    else { f.select(); try{ document.execCommand('copy'); done(); }catch(e){} }
+  });
+
+  applyName();
+  render(0,false);
+  loadShared(false);
+  setInterval(function(){ if (shared && !busy && document.visibilityState === 'visible') loadShared(true); }, 6000);
+  document.addEventListener('visibilitychange', function(){ if (shared && document.visibilityState === 'visible') loadShared(true); });
+})();
+</script>
+</body>
+</html>
