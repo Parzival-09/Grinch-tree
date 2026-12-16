@@ -345,7 +345,7 @@
   var GOAL = 15;
   // Friends hosting their own copy: change the name between the quotes to your own name.
   var DEFAULT_NAME = 'Chase';
-  var NS = 'vox-grinch-tree', KEY = 'chase-jordan-tree-cuts-2026-k7q2';
+  var NS = 'vox-grinch-tree', KEY = 'chase-jordan-tree-cuts-2026-r3n6';
 
   function cleanName(raw){
     var s = String(raw || '');
@@ -370,9 +370,10 @@
   // including a friend's hosted copy whose DEFAULT_NAME is not Chase.
   if (NAME.toLowerCase() !== 'chase') KEY = 'tree-cuts-' + slug(NAME);
   var POSS = possessive(NAME);
-  // One cut per tree in this browser, keyed by the tree name. Chase's tree is one
-  // tree; every other name, including ?name=, is its own tree.
-  function treeNameKey(){ return NAME.toLowerCase() === 'chase' ? 'chase' : slug(NAME); }
+  // One cut per tree in this browser, keyed by the tree name. Chase's lock uses a
+  // new key after his tree was reset, so an earlier cut does not block another.
+  // Every other name, including ?name=, keeps its own key.
+  function treeNameKey(){ return NAME.toLowerCase() === 'chase' ? 'chase:reset2' : slug(NAME); }
   function oneCutKey(){ return 'grinchOneCut:' + treeNameKey(); }
   function alreadyCut(){
     try { return localStorage.getItem(oneCutKey()) === '1'; } catch(e){ return false; }
