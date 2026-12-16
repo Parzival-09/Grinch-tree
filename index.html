@@ -71,6 +71,17 @@
   }
   button.chop:active{transform:translateY(4px);box-shadow:0 2px 0 var(--grinch-dark), 0 6px 12px rgba(0,0,0,.3)}
   button.chop:disabled{filter:grayscale(.5) brightness(.8);cursor:default}
+  .cutterbox{margin:0 0 14px;text-align:left}
+  .cutterbox.hide{display:none}
+  .cutterbox label{display:block;font-size:13.5px;font-weight:700;color:#d8f5b8;margin:0 0 6px 2px}
+  .cutterbox input{
+    display:block;width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.25);
+    background:#fffaf0;color:#1d2b24;font-size:16px;padding:12px;
+  }
+  .cutterbox input:focus{outline:3px solid rgba(182,227,106,.55);outline-offset:1px}
+  .cutterbox input.bad{border-color:#ff8a80;box-shadow:0 0 0 3px rgba(255,138,128,.35)}
+  .cutterwarn{font-size:13px;font-weight:600;color:#ffd27a;margin:6px 0 0 2px}
+  .cutterwarn:empty{display:none}
   .already{display:none;margin:10px 0 0;font-size:14px;font-weight:700;color:#ffe14d;line-height:1.35}
   .already.show{display:block}
   .row{display:flex;gap:10px;margin-top:12px}
@@ -85,6 +96,12 @@
     border-radius:12px;padding:9px 12px;margin-bottom:7px;font-size:13.5px;color:#eaf6e2;
   }
   .feed li span{opacity:.65;font-size:12px;float:right}
+  .whotitle{margin:18px 0 0;font-size:18px;color:#d8f5b8;text-align:left}
+  .whotitle + .feed{margin-top:8px}
+  .feed li.missing{color:#b9d3aa;font-style:italic}
+  .feed li.empty{color:#b9d3aa;text-align:center}
+  .namestatus{font-size:12.5px;color:#ffd27a;margin-top:8px;text-align:left}
+  .namestatus:empty{display:none}
   footer{margin-top:18px;font-size:12px;color:#86b272;line-height:1.5}
   .payoff{
     display:none;margin-top:14px;background:var(--card);color:var(--ink);
@@ -299,6 +316,12 @@
   <div class="bar"><div id="barfill"></div></div>
   <div class="barlabel" id="barlabel">15 cuts to timber</div>
 
+  <div class="cutterbox" id="cutterbox">
+    <label for="cuttername">✍️ Your name (required to donate a cut)</label>
+    <input id="cuttername" type="text" maxlength="24" placeholder="Your name" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-describedby="cutterwarn">
+    <div class="cutterwarn" id="cutterwarn" role="alert" aria-live="polite"></div>
+  </div>
+
   <button class="chop" id="chop">🪓 Donate a cut</button>
   <p class="already" id="already">You already donated your cut on this tree.</p>
 
@@ -315,7 +338,9 @@
   </div>
   <div class="sync" id="sync">Loading the shared cut count…</div>
 
+  <h3 class="whotitle">🪓 Who donated a cut</h3>
   <ul class="feed" id="feed"></ul>
+  <div class="namestatus" id="namestatus" role="status" aria-live="polite"></div>
 
   <div class="makeyours" id="makeyours">
     <h3>🎄 Want your own tree?</h3>
@@ -345,7 +370,11 @@
   var GOAL = 15;
   // Friends hosting their own copy: change the name between the quotes to your own name.
   var DEFAULT_NAME = 'Chase';
-  var NS = 'vox-grinch-tree', KEY = 'chase-jordan-tree-cuts-2026-r3n6';
+  var NS = 'vox-grinch-tree', KEY = 'chase-jordan-tree-cuts-2026-m4t8';
+  // Shared list of cutter names (MantleDB, free, CORS-enabled, no key needed).
+  // Each cut is saved as its own entry, so two people cutting at once can't overwrite each other.
+  var NAMES_API = 'https://mantledb.sh/v2/';
+  var NAMES_NS = 'vox-grinch-names-r3';
 
   function cleanName(raw){
     var s = String(raw || '');
@@ -373,7 +402,7 @@
   // One cut per tree in this browser, keyed by the tree name. Chase's lock uses a
   // new key after his tree was reset, so an earlier cut does not block another.
   // Every other name, including ?name=, keeps its own key.
-  function treeNameKey(){ return NAME.toLowerCase() === 'chase' ? 'chase:reset2' : slug(NAME); }
+  function treeNameKey(){ return NAME.toLowerCase() === 'chase' ? 'chase:reset3' : slug(NAME); }
   function oneCutKey(){ return 'grinchOneCut:' + treeNameKey(); }
   function alreadyCut(){
     try { return localStorage.getItem(oneCutKey()) === '1'; } catch(e){ return false; }
@@ -381,6 +410,20 @@
   function rememberCut(){
     try { localStorage.setItem(oneCutKey(), '1'); } catch(e){}
   }
+  // The cutter's own name is kept on this device only, next to the one-cut lock.
+  function cutterNameKey(){ return 'grinchOneCutName:' + treeNameKey(); }
+  function cleanCutterName(raw){
+    var s = String(raw || '').replace(/\s+/g, ' ').trim();
+    return Array.from(s).slice(0, 24).join('').trim();
+  }
+  function savedCutterName(){
+    try { return cleanCutterName(localStorage.getItem(cutterNameKey()) || ''); } catch(e){ return ''; }
+  }
+  function rememberCutterName(n){
+    try { localStorage.setItem(cutterNameKey(), n); } catch(e){}
+  }
+  var sessionCutterName = '';
+  function namesPrefix(){ return NAME.toLowerCase() === 'chase' ? 'chase-reset3' : 'name-' + slug(NAME); }
 
   function applyName(){
     document.title = POSS + ' tree · Donate a cut 🪓';
@@ -499,27 +542,129 @@
       var lean = count >= 5 ? Math.min(6, (count-4) * 0.6) : 0;
       tg.style.transform = lean ? 'rotate(' + lean + 'deg)' : '';
     }
+    var box = $('cutterbox');
     if (alreadyCut()){
+      var who = savedCutterName() || sessionCutterName;
+      // textContent, so a typed name can never be read as HTML
+      $('already').textContent = (who ? 'Thanks, ' + who + '. ' : '') + 'You already donated your cut on this tree.';
       $('already').classList.add('show');
+      box.classList.add('hide');
       if (count < GOAL){
         $('chop').disabled = true;
         $('chop').textContent = 'You already donated your cut';
       }
     } else {
       $('already').classList.remove('show');
+      box.classList.toggle('hide', count >= GOAL);
     }
     renderFeed();
   }
 
+  // names: [{name, cut, t}] from the shared store (or this device in ?local=1 / offline mode)
+  var nameList = [], namesLoaded = false, namesFailed = false, nameSaveNote = '';
+  function localNamesKey(){ return 'grinchNamesLocal:' + namesPrefix(); }
+  function readLocalNames(){
+    try { var a = JSON.parse(localStorage.getItem(localNamesKey()) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; }
+  }
+  function addLocalName(entry){
+    var a = readLocalNames(); a.push(entry);
+    try { localStorage.setItem(localNamesKey(), JSON.stringify(a)); } catch(e){}
+    nameList = a; namesLoaded = true; namesFailed = false;
+  }
+  function fetchWithTimeout(url, opts){
+    opts = opts || {};
+    var ctl = window.AbortController ? new AbortController() : null;
+    var t = ctl ? setTimeout(function(){ ctl.abort(); }, 8000) : null;
+    opts.cache = 'no-store';
+    if (ctl) opts.signal = ctl.signal;
+    return fetch(url, opts).then(function(r){ if (t) clearTimeout(t); return r; }, function(e){ if (t) clearTimeout(t); throw e; });
+  }
+  function loadNames(){
+    if (LOCAL || !shared){
+      nameList = readLocalNames(); namesLoaded = true; namesFailed = false; renderFeed();
+      return Promise.resolve();
+    }
+    return fetchWithTimeout(NAMES_API + 'export/' + NAMES_NS).then(function(r){
+      if (!r.ok) throw new Error('bad');
+      return r.json();
+    }).then(function(j){
+      var entries = (j && j.entries) || {};
+      var pre = namesPrefix() + '/';
+      var list = [];
+      Object.keys(entries).forEach(function(p){
+        if (p.indexOf(pre) !== 0) return;
+        var e = entries[p];
+        if (!e || typeof e !== 'object' || Array.isArray(e)) return;
+        var nm = cleanCutterName(typeof e.name === 'string' ? e.name : '');
+        var c = parseInt(e.cut, 10);
+        if (!nm || !(c >= 1)) return;
+        list.push({name: nm, cut: c, t: typeof e.t === 'number' ? e.t : 0});
+      });
+      nameList = list; namesLoaded = true; namesFailed = false;
+      renderFeed();
+    }).catch(function(){
+      namesFailed = true; renderFeed();
+    });
+  }
+  function saveName(name, cut){
+    var entry = {name: name, cut: cut, t: Date.now()};
+    if (LOCAL || !shared){ addLocalName(entry); renderFeed(); return Promise.resolve(true); }
+    var id = 'c' + cut + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    var url = NAMES_API + NAMES_NS + '/' + namesPrefix() + '/' + id;
+    function post(){
+      return fetchWithTimeout(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(entry)})
+        .then(function(r){ if (!r.ok) throw new Error('bad'); return true; });
+    }
+    function failed(){
+      nameSaveNote = 'Your cut counted, but your name couldn\'t be saved to the shared list, so others may not see it.';
+      renderFeed();
+      return false;
+    }
+    return post().catch(function(){ return post(); }).then(function(){
+      nameSaveNote = '';
+      nameList = nameList.concat([entry]);
+      renderFeed();
+      return loadNames().then(function(){ return true; });
+    }, failed);
+  }
+
   function renderFeed(){
     var ul = $('feed'); ul.innerHTML = '';
-    var n = Math.min(count, 5);
-    for (var k=0;k<n;k++){
-      var num = count - k;
+    var status = $('namestatus');
+    function add(text, cls){
       var li = document.createElement('li');
-      li.textContent = '🪓 Cut #' + num + ' · ' + feedLines[(num*3) % feedLines.length];
+      li.textContent = text; // textContent: names are never parsed as HTML
+      if (cls) li.className = cls;
       ul.appendChild(li);
     }
+    var notes = [];
+    if (nameSaveNote) notes.push('⚠️ ' + nameSaveNote);
+    if (namesFailed){
+      notes.push('⚠️ Couldn\'t load the list of names right now.');
+      if (!namesLoaded){ status.textContent = notes.join(' '); return; }
+    }
+    var byCut = {};
+    nameList.forEach(function(e){
+      if (e.cut > count) return; // ignore stray entries beyond the count
+      (byCut[e.cut] = byCut[e.cut] || []).push(e);
+    });
+    if (count <= 0){
+      add('No cuts yet. Be the first to sign your mischief. 😏', 'empty');
+    } else {
+      for (var n = 1; n <= count; n++){
+        var es = byCut[n];
+        if (es && es.length){
+          es.sort(function(a,b){ return a.t - b.t; });
+          add('🪓 Cut #' + n + ' · ' + es.map(function(e){ return e.name; }).join(', '));
+        } else if (namesLoaded && !namesFailed){
+          add('🪓 Cut #' + n + ' · name not recorded', 'missing');
+        } else {
+          add('🪓 Cut #' + n, 'missing');
+        }
+      }
+    }
+    if (LOCAL || !shared) notes.push('Names are saved on this device only in this mode.');
+    status.textContent = notes.join(' ');
   }
 
   function fx(){
@@ -562,8 +707,10 @@
       $('sync').textContent = '🟢 Live shared count. Every friend\'s cuts add up on this tree.';
       if (!busy && v !== count) render(v, animate);
       else if (!busy) render(v, false);
+      if (!busy) loadNames();
     }).catch(function(){
       if (shared) return;
+      loadNames();
       var local = parseInt(localStorage.getItem('grinchCuts:' + KEY)||'0',10)||0;
       $('sync').textContent = '⚠️ Couldn\'t reach the shared counter, so cuts are saved on this phone only.';
       render(local, false);
@@ -572,19 +719,44 @@
 
   $('chop').addEventListener('click', function(){
     if (busy || count >= GOAL || alreadyCut()) return;
+    var cutter = cleanCutterName($('cuttername').value);
+    if (!cutter){
+      $('cutterwarn').textContent = 'Hold your axe! Type your name first so the Grinch knows who to blame. 😏';
+      $('cuttername').classList.add('bad');
+      try { $('cuttername').focus(); } catch(e){}
+      return;
+    }
+    $('cutterwarn').textContent = '';
+    $('cuttername').classList.remove('bad');
+    sessionCutterName = cutter;
     busy = true;
     rememberCut();
+    rememberCutterName(cutter);
     fx();
     if (shared){
-      api('hit').then(function(v){ render(v, true); }).catch(function(){
+      api('hit').then(function(v){
+        render(v, true);
+        return saveName(cutter, v);
+      }).catch(function(){
         var v = count + 1; render(v, true);
         $('sync').textContent = '⚠️ Lost connection to the shared counter. This cut may not be saved for everyone.';
+        nameSaveNote = 'Your name wasn\'t added to the shared list, because this cut may not have reached the shared counter.';
+        renderFeed();
       }).then(function(){ busy = false; });
     } else {
       var v = count + 1;
       try{ localStorage.setItem('grinchCuts:' + KEY, String(v)); }catch(e){}
-      render(v, true); busy = false;
+      render(v, true);
+      saveName(cutter, v);
+      busy = false;
     }
+  });
+
+  $('cuttername').addEventListener('input', function(){
+    if (cleanCutterName(this.value)){ $('cutterwarn').textContent = ''; this.classList.remove('bad'); }
+  });
+  $('cuttername').addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); $('chop').click(); }
   });
 
   $('sound').addEventListener('click', function(){
@@ -631,6 +803,7 @@
 
   applyName();
   render(0,false);
+  renderFeed();
   loadShared(false);
   setInterval(function(){ if (shared && !busy && document.visibilityState === 'visible') loadShared(true); }, 6000);
   document.addEventListener('visibilitychange', function(){ if (shared && document.visibilityState === 'visible') loadShared(true); });
